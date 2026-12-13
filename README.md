@@ -57,7 +57,7 @@ function apps, or anything else is one lookup.
 ```hcl
 module "application_insights" {
   source  = "libre-devops/application-insights/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-prd-001"]
   location          = "uksouth"
@@ -130,15 +130,15 @@ The Requirements, Providers, Inputs, Outputs, and Resources below are generated 
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
@@ -147,7 +147,7 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_application_insights.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_insights) | resource |
 | [azurerm_application_insights_analytics_item.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_insights_analytics_item) | resource |
 | [azurerm_application_insights_api_key.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_insights_api_key) | resource |
@@ -157,7 +157,7 @@ No modules.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_application_insights"></a> [application\_insights](#input\_application\_insights) | The Application Insights components to create, keyed by component name. Every component is<br/>workspace-based (set the module-level workspace\_id or a per-component override; classic components<br/>are retired).<br/><br/>AUTH POSTURE (RBAC vs instrumentation key): local\_authentication\_enabled defaults to FALSE, meaning<br/>ingestion requires Entra ID (RBAC) auth and a bare instrumentation key or connection string is not<br/>enough to send telemetry. Grant senders the Monitoring Metrics Publisher role on the component by<br/>listing their principal ids in monitoring\_publishers (the module creates the role assignments), or<br/>grant it elsewhere. Set local\_authentication\_enabled = true for classic instrumentation-key<br/>ingestion; a plan-time check makes that opt-in visible.<br/><br/>Per-component attributes: application\_type (default web); workspace\_id; retention\_in\_days (default<br/>90); daily\_data\_cap\_in\_gb and daily\_data\_cap\_notifications\_enabled; sampling\_percentage;<br/>ip\_masking\_enabled; internet\_ingestion\_enabled / internet\_query\_enabled;<br/>force\_customer\_storage\_for\_profiler; tags; monitoring\_publishers (list of principal object ids<br/>granted Monitoring Metrics Publisher on the component).<br/><br/>Conditional sub-resources, all keyed by name within the component:<br/><br/>- api\_keys: read\_permissions (agentconfig, aggregate, api, draft, extendqueries, search) and<br/>  write\_permissions (annotations). The generated api\_key secret is only available at creation and is<br/>  exported in the sensitive api\_keys output.<br/>- analytics\_items: saved Log Analytics artefacts. type (query, function, folder, recent; default<br/>  query), scope (shared or user; default shared; functions must be shared), content, function\_alias<br/>  (required for functions).<br/>- smart\_detection\_rules: keyed by the built-in rule name (Slow page load time, Slow server response<br/>  time, Long dependency duration, Degradation in server response time, Degradation in dependency<br/>  duration, Degradation in trace severity ratio, Abnormal rise in exception volume, Abnormal rise in<br/>  daily data volume, Potential memory leak detected, Potential security issue detected). enabled<br/>  (default true), send\_emails\_to\_subscription\_owners (default true), additional\_email\_recipients. | <pre>map(object({<br/>    application_type                     = optional(string, "web")<br/>    workspace_id                         = optional(string)<br/>    retention_in_days                    = optional(number, 90)<br/>    daily_data_cap_in_gb                 = optional(number)<br/>    daily_data_cap_notifications_enabled = optional(bool)<br/>    sampling_percentage                  = optional(number)<br/>    ip_masking_enabled                   = optional(bool)<br/>    local_authentication_enabled         = optional(bool, false)<br/>    internet_ingestion_enabled           = optional(bool, true)<br/>    internet_query_enabled               = optional(bool, true)<br/>    force_customer_storage_for_profiler  = optional(bool, false)<br/>    tags                                 = optional(map(string))<br/><br/>    monitoring_publishers = optional(list(string), [])<br/><br/>    api_keys = optional(map(object({<br/>      read_permissions  = optional(list(string), [])<br/>      write_permissions = optional(list(string), [])<br/>    })), {})<br/><br/>    analytics_items = optional(map(object({<br/>      content        = string<br/>      type           = optional(string, "query")<br/>      scope          = optional(string, "shared")<br/>      function_alias = optional(string)<br/>    })), {})<br/><br/>    smart_detection_rules = optional(map(object({<br/>      enabled                            = optional(bool, true)<br/>      send_emails_to_subscription_owners = optional(bool)<br/>      additional_email_recipients        = optional(list(string))<br/>    })), {})<br/>  }))</pre> | `{}` | no |
 | <a name="input_location"></a> [location](#input\_location) | Azure region for the components. | `string` | n/a | yes |
 | <a name="input_resource_group_id"></a> [resource\_group\_id](#input\_resource\_group\_id) | Resource id of the resource group to create the components in. The name is parsed from it (pass the rg module's ids output). | `string` | n/a | yes |
@@ -167,12 +167,12 @@ No modules.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_analytics_items"></a> [analytics\_items](#output\_analytics\_items) | The analytics items, keyed "component\|name". Full resource objects. |
 | <a name="output_api_key_ids"></a> [api\_key\_ids](#output\_api\_key\_ids) | Map of "component\|name" to API key resource id (non-sensitive). |
 | <a name="output_api_keys"></a> [api\_keys](#output\_api\_keys) | The API keys, keyed "component\|name". Full resource objects; sensitive because the generated api\_key secret (only available at creation) is inside. |
 | <a name="output_app_ids"></a> [app\_ids](#output\_app\_ids) | Map of component name to the App Insights application id (used by the query APIs; not the resource id). |
-| <a name="output_application_insights"></a> [application\_insights](#output\_application\_insights) | The components, keyed by name: every attribute except the deprecated trio (whose \_enabled twins carry the same information; a full-object output would trip their deprecation warnings). Sensitive because connection\_string and instrumentation\_key are inside. |
+| <a name="output_application_insights"></a> [application\_insights](#output\_application\_insights) | The components, keyed by name: every attribute. Sensitive because connection\_string and instrumentation\_key are inside. |
 | <a name="output_connection_strings"></a> [connection\_strings](#output\_connection\_strings) | Map of component name to connection string: what modern SDKs and app settings (APPLICATIONINSIGHTS\_CONNECTION\_STRING) embed. |
 | <a name="output_ids"></a> [ids](#output\_ids) | Map of component name to resource id. |
 | <a name="output_ids_zipmap"></a> [ids\_zipmap](#output\_ids\_zipmap) | Map of component name to { name, id }, for easy composition with other modules. |

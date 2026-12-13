@@ -57,7 +57,7 @@ function apps, or anything else is one lookup.
 ```hcl
 module "application_insights" {
   source  = "libre-devops/application-insights/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-prd-001"]
   location          = "uksouth"

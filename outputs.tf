@@ -3,7 +3,7 @@
 # usually embeds, so composition rarely needs the sensitive output at all.
 
 output "application_insights" {
-  description = "The components, keyed by name: every attribute except the deprecated trio (whose _enabled twins carry the same information; a full-object output would trip their deprecation warnings). Sensitive because connection_string and instrumentation_key are inside."
+  description = "The components, keyed by name: every attribute. Sensitive because connection_string and instrumentation_key are inside."
   value = {
     for k, c in azurerm_application_insights.this : k => {
       id                                   = c.id

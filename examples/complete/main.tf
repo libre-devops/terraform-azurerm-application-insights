@@ -18,7 +18,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -26,7 +26,7 @@ module "rg" {
 # The workspace the components are based on (embedding into Log Analytics).
 module "log_analytics" {
   source  = "libre-devops/log-analytics-workspace/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -40,7 +40,7 @@ module "log_analytics" {
 # as to ingest telemetry with Entra ID auth.
 module "user_assigned_managed_identity" {
   source  = "libre-devops/user-assigned-managed-identity/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
