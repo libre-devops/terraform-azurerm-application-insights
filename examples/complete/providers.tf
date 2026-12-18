@@ -4,6 +4,8 @@ provider "azurerm" {
     # "Application Insights Smart Detection" action group alongside every new component;
     # neither is in state, so the resource group delete fails the provider's
     # contains-resources safety check without this (proven live in the monitor-alerts E2E).
+    # application_insights { disable_generated_rule = true } would delete the rule on destroy,
+    # but the action group would still be left, so this setting is needed either way.
     resource_group {
       prevent_deletion_if_contains_resources = false
     }

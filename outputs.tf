@@ -68,7 +68,7 @@ output "workspace_ids" {
 }
 
 output "api_keys" {
-  description = "The API keys, keyed \"component|name\". Full resource objects; sensitive because the generated api_key secret (only available at creation) is inside."
+  description = "The API keys, keyed \"component|name\". Full resource objects; sensitive because the generated api_key secret (only available at creation) is inside. Deprecated: querying with API keys retires on 31 March 2027 (use readers)."
   value       = azurerm_application_insights_api_key.this
   sensitive   = true
 }
@@ -89,11 +89,32 @@ output "smart_detection_rule_ids" {
 }
 
 output "monitoring_publisher_role_assignment_ids" {
-  description = "Map of \"component|pN\" to the Monitoring Metrics Publisher role assignment id."
+  description = "Map of \"component|pN\" (monitoring_publishers list) or \"component|key\" (monitoring_publisher_map) to the Monitoring Metrics Publisher role assignment id."
   value       = { for k, r in azurerm_role_assignment.monitoring_publisher : k => r.id }
 }
 
 output "resource_group_name" {
   description = "The resource group the components live in, parsed from resource_group_id."
   value       = local.rg_name
+}
+
+output "reader_role_assignment_ids" {
+  description = "Map of \"component|key\" (readers) to the Reader role assignment id that grants Entra ID query access."
+  value       = { for k, r in azurerm_role_assignment.reader : k => r.id }
+}
+
+output "standard_web_test_ids" {
+  description = "Map of \"component|key\" to standard availability test resource id (for availability metric alerts)."
+  value       = { for k, t in azurerm_application_insights_standard_web_test.this : k => t.id }
+}
+
+output "standard_web_tests" {
+  description = "Map of \"component|key\" to { id, name, synthetic_monitor_id } for each standard availability test."
+  value = {
+    for k, t in azurerm_application_insights_standard_web_test.this : k => {
+      id                   = t.id
+      name                 = t.name
+      synthetic_monitor_id = t.synthetic_monitor_id
+    }
+  }
 }

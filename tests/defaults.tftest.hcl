@@ -101,9 +101,12 @@ run "rejects_missing_workspace" {
 }
 
 # The conditional sub-resources: api key, analytics item, and smart detection rule, keyed
-# "component|name" and attached to the component id.
+# "component|name" and attached to the component id. API keys still work but trip the deprecation
+# check (a warning in a real plan).
 run "sub_resources" {
   command = apply
+
+  expect_failures = [check.api_keys_are_deprecated]
 
   variables {
     application_insights = {

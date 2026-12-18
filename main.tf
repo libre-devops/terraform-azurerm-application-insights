@@ -40,12 +40,54 @@ locals {
     ]) : item.key => item
   }
 
-  monitoring_publishers = {
+  # Publisher grants come from two inputs that share one resource address. The list form keeps the
+  # index keys it shipped with ("component|p0", "component|p1", ...), so existing grants are never
+  # re-keyed; the map form uses the caller's own keys ("component|key"), which survive removing or
+  # reordering entries. Map keys of the form p<digits> are rejected so the two never collide, and a
+  # caller moving a principal from the list to the map can keep the grant with a moved block.
+  monitoring_publishers = merge(
+    {
+      for item in flatten([
+        for comp, c in var.application_insights : [
+          for idx, principal in c.monitoring_publishers : {
+            key = "${comp}|p${idx}", component = comp, principal_id = principal
+          }
+        ]
+      ]) : item.key => item
+    },
+    {
+      for item in flatten([
+        for comp, c in var.application_insights : [
+          for name, principal in c.monitoring_publisher_map : {
+            key = "${comp}|${name}", component = comp, principal_id = principal
+          }
+        ]
+      ]) : item.key => item
+    },
+  )
+
+  # Reader grants for Entra ID query access, keyed "component|key" from the caller's map keys.
+  readers = {
     for item in flatten([
       for comp, c in var.application_insights : [
-        for idx, principal in c.monitoring_publishers : {
-          key = "${comp}|p${idx}", component = comp, principal_id = principal
+        for name, principal in c.readers : {
+          key = "${comp}|${name}", component = comp, principal_id = principal
         }
+      ]
+    ]) : item.key => item
+  }
+
+  # Standard availability tests, keyed "component|key". The Azure name defaults to "key-component"
+  # because web tests are resource group level resources and two components may reuse a key.
+  standard_web_tests = {
+    for item in flatten([
+      for comp, c in var.application_insights : [
+        for name, t in c.standard_web_tests : merge(t, {
+          key       = "${comp}|${name}"
+          component = comp
+          test_name = coalesce(t.name, "${name}-${comp}")
+          tags      = merge(var.tags, coalesce(c.tags, {}), coalesce(t.tags, {}))
+        })
       ]
     ]) : item.key => item
   }
@@ -99,8 +141,24 @@ resource "azurerm_role_assignment" "monitoring_publisher" {
   description                      = "Monitoring Metrics Publisher: Entra ID (RBAC) telemetry ingestion for this Application Insights component."
 }
 
-# API keys for the classic REST surfaces. The generated secret is only available at creation and is
-# exported via the sensitive api_keys output.
+# Reader on the component lets the listed principals query its data through the Application Insights
+# API (https://api.applicationinsights.io) with Entra ID tokens, the replacement for query API keys.
+# Reader is the role Microsoft's Entra query guide names (the GUID is the built-in role's id, checked
+# against Microsoft's built-in roles reference).
+resource "azurerm_role_assignment" "reader" {
+  for_each = local.readers
+
+  scope              = azurerm_application_insights.this[each.value.component].id
+  role_definition_id = "/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7"
+  principal_id       = each.value.principal_id
+
+  skip_service_principal_aad_check = true
+  description                      = "Reader: Entra ID (RBAC) query access to this Application Insights component."
+}
+
+# API keys for the classic REST surfaces. DEPRECATED: querying with API keys retires on 31 March 2027
+# (use readers instead), and a check warns while any are set. The generated secret is only
+# available at creation and is exported via the sensitive api_keys output.
 resource "azurerm_application_insights_api_key" "this" {
   for_each = local.api_keys
 
@@ -134,4 +192,56 @@ resource "azurerm_application_insights_smart_detection_rule" "this" {
   enabled                            = each.value.enabled
   send_emails_to_subscription_owners = each.value.send_emails_to_subscription_owners
   additional_email_recipients        = each.value.additional_email_recipients
+}
+
+# Standard availability tests (the classic URL ping test retires on 30 September 2028, so it is not
+# offered). Billed per scheduled run per location, so none exist unless the caller lists them. The
+# provider adds the hidden-link tag that binds the test to the component.
+resource "azurerm_application_insights_standard_web_test" "this" {
+  for_each = local.standard_web_tests
+
+  name                    = each.value.test_name
+  resource_group_name     = local.rg_name
+  location                = var.location
+  application_insights_id = azurerm_application_insights.this[each.value.component].id
+  tags                    = each.value.tags
+  description             = each.value.description
+
+  geo_locations = each.value.geo_locations
+  frequency     = each.value.frequency
+  timeout       = each.value.timeout
+  enabled       = each.value.enabled
+  retry_enabled = each.value.retry_enabled
+
+  request {
+    url                              = each.value.url
+    http_verb                        = each.value.http_verb
+    body                             = each.value.body
+    follow_redirects_enabled         = each.value.follow_redirects_enabled
+    parse_dependent_requests_enabled = each.value.parse_dependent_requests_enabled
+
+    dynamic "header" {
+      for_each = each.value.headers
+      content {
+        name  = header.key
+        value = header.value
+      }
+    }
+  }
+
+  validation_rules {
+    expected_status_code        = each.value.expected_status_code
+    ignore_status_code          = each.value.ignore_status_code
+    ssl_check_enabled           = coalesce(each.value.ssl_check_enabled, startswith(lower(each.value.url), "https://"))
+    ssl_cert_remaining_lifetime = each.value.ssl_cert_remaining_lifetime
+
+    dynamic "content" {
+      for_each = each.value.content_match != null ? [each.value.content_match] : []
+      content {
+        content_match      = content.value
+        ignore_case        = each.value.content_ignore_case
+        pass_if_text_found = each.value.content_pass_if_text_found
+      }
+    }
+  }
 }

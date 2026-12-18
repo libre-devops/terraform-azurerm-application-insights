@@ -36,8 +36,8 @@ module "log_analytics" {
 }
 
 # A workload identity whose principal id is only known after apply: it receives the Monitoring
-# Metrics Publisher grant, proving the module's plan-known grant keys, and is what an app would run
-# as to ingest telemetry with Entra ID auth.
+# Metrics Publisher and Reader grants, proving the module's plan-known grant keys, and is what an app
+# would run as to ingest telemetry and query it with Entra ID auth.
 module "user_assigned_managed_identity" {
   source  = "libre-devops/user-assigned-managed-identity/azurerm"
   version = "~> 5.0"
@@ -51,10 +51,12 @@ module "user_assigned_managed_identity" {
   }
 }
 
-# Complete call: the full surface. An RBAC-posture component with the publisher grant and every
-# tuning knob, the conditional sub-resources (api keys, analytics items, smart detection rules), and
+# Complete call: the full surface. An RBAC-posture component with the publisher and reader grants
+# and every tuning knob, the conditional sub-resources (analytics items, smart detection rules), and
 # a second component opted into legacy instrumentation-key ingestion (which the posture check makes
-# visible in the plan output).
+# visible in the plan output). API keys are deprecated (query access by key retires on 31 March
+# 2027), so the example grants Reader instead. Standard availability tests are billed per run, so
+# the example does not create one.
 module "application_insights" {
   source = "../../"
 
@@ -66,8 +68,10 @@ module "application_insights" {
 
   application_insights = {
     "appi-${var.short}-${var.loc}-${terraform.workspace}-002" = {
-      application_type                     = "web"
-      retention_in_days                    = 30
+      application_type  = "web"
+      retention_in_days = 30
+
+      # The cheapest guard against an ingestion bill: Azure stops ingesting for the day at the cap.
       daily_data_cap_in_gb                 = 1
       daily_data_cap_notifications_enabled = true
       sampling_percentage                  = 100
@@ -77,11 +81,15 @@ module "application_insights" {
       tags                                 = { Component = "app" }
 
       # RBAC ingestion: the workload identity gets Monitoring Metrics Publisher on the component.
-      monitoring_publishers = [module.user_assigned_managed_identity.principal_ids[local.uai_name]]
+      # The map form keys the grant by name, so removing another entry never recreates this one.
+      monitoring_publisher_map = {
+        workload = module.user_assigned_managed_identity.principal_ids[local.uai_name]
+      }
 
-      api_keys = {
-        reader = { read_permissions = ["api", "search", "aggregate"] }
-        writer = { write_permissions = ["annotations"] }
+      # Entra ID query access (the replacement for API keys): Reader on the component lets the
+      # identity call the Application Insights query API with a token.
+      readers = {
+        workload = module.user_assigned_managed_identity.principal_ids[local.uai_name]
       }
 
       analytics_items = {

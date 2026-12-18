@@ -24,10 +24,6 @@ output "connection_strings" {
   sensitive   = true
 }
 
-output "api_key_ids" {
-  description = "Map of component|name to API key resource id."
-  value       = module.application_insights.api_key_ids
-}
 
 output "analytics_items" {
   description = "The analytics items with their ids and versions."
@@ -42,4 +38,9 @@ output "smart_detection_rule_ids" {
 output "monitoring_publisher_role_assignment_ids" {
   description = "The Monitoring Metrics Publisher grants."
   value       = module.application_insights.monitoring_publisher_role_assignment_ids
+}
+
+output "reader_role_assignment_ids" {
+  description = "The Reader grants for Entra ID query access."
+  value       = module.application_insights.reader_role_assignment_ids
 }
