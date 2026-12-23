@@ -62,9 +62,12 @@ run "five_zero_call_keeps_addresses" {
   }
 
   # role_definition_id, scope and description force a new role assignment, so they are pinned.
+  # Since 5.1.1 the id is pinned in the form Azure stores, with the subscription of the scope in
+  # front. 5.0.0 and 5.1.0 wrote it without the subscription, which Azure never stored, so the
+  # corrected form matches the grant an earlier version made and keeps it.
   assert {
-    condition     = azurerm_role_assignment.monitoring_publisher["appi-ldo-uks-tst-001|p0"].role_definition_id == "/providers/Microsoft.Authorization/roleDefinitions/3913510d-42f4-4e42-8a64-420c390055eb"
-    error_message = "The publisher role definition id must not change."
+    condition     = azurerm_role_assignment.monitoring_publisher["appi-ldo-uks-tst-001|p0"].role_definition_id == "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/3913510d-42f4-4e42-8a64-420c390055eb"
+    error_message = "The publisher role definition id must be the one Azure stores: the built-in role under the subscription of the resource group."
   }
 
   assert {

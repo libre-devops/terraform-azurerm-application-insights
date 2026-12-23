@@ -2,6 +2,12 @@ locals {
   rg      = provider::azurerm::parse_resource_id(var.resource_group_id)
   rg_name = local.rg.resource_group_name
 
+  # Azure stores a role assignment's role definition id with the subscription of its scope in front.
+  # role_definition_id forces replacement, so the id is written in that form: the tenant-level form
+  # ("/providers/Microsoft.Authorization/roleDefinitions/...") names the same role, but it differs
+  # from what Azure stores, and every plan after the first apply then replaces the grant.
+  role_definitions = "/subscriptions/${local.rg.subscription_id}/providers/Microsoft.Authorization/roleDefinitions"
+
   # Flattened sub-resource instances, keyed "component|name". Keys derive from input map keys only,
   # so they stay known at plan time; principals for the RBAC grants are keyed by INDEX because a
   # principal id is routinely computed (an identity created in the same plan).
@@ -134,7 +140,7 @@ resource "azurerm_role_assignment" "monitoring_publisher" {
   for_each = local.monitoring_publishers
 
   scope              = azurerm_application_insights.this[each.value.component].id
-  role_definition_id = "/providers/Microsoft.Authorization/roleDefinitions/3913510d-42f4-4e42-8a64-420c390055eb"
+  role_definition_id = "${local.role_definitions}/3913510d-42f4-4e42-8a64-420c390055eb"
   principal_id       = each.value.principal_id
 
   skip_service_principal_aad_check = true
@@ -149,7 +155,7 @@ resource "azurerm_role_assignment" "reader" {
   for_each = local.readers
 
   scope              = azurerm_application_insights.this[each.value.component].id
-  role_definition_id = "/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7"
+  role_definition_id = "${local.role_definitions}/acdd72a7-3385-48ef-bd42-f606fba81ae7"
   principal_id       = each.value.principal_id
 
   skip_service_principal_aad_check = true

@@ -185,6 +185,12 @@ group.
 one new thing in the plan output is the `api_keys_are_deprecated` warning for components that still
 set `api_keys`.
 
+5.1.1 corrects the role definition id of the publisher and reader grants. 5.0.0 and 5.1.0 wrote it
+without the subscription. Azure stores it with the subscription, and the argument forces
+replacement, so every plan after the first apply replaced each grant. 5.1.1 writes the id as Azure
+stores it. Grants made by an earlier version match it and are kept, so the first plan on 5.1.1
+shows no change to them.
+
 To move a principal from `monitoring_publishers` to `monitoring_publisher_map` without recreating its
 grant, change the input and add a `moved` block next to the module call. For a component
 `appi-ldo-uks-prd-001` whose first list entry becomes the map key `api`:

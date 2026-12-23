@@ -44,6 +44,11 @@ run "readers_grant_reader_role" {
   }
 
   assert {
+    condition     = alltrue([for r in values(azurerm_role_assignment.reader) : startswith(r.role_definition_id, "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/")])
+    error_message = "Reader grants should name their role under the subscription of the resource group, the form Azure stores."
+  }
+
+  assert {
     condition     = azurerm_role_assignment.reader["appi-query|analyst"].scope == azurerm_application_insights.this["appi-query"].id
     error_message = "Reader grants should be scoped to the component."
   }
@@ -97,6 +102,11 @@ run "publisher_map_beside_list" {
   assert {
     condition     = alltrue([for r in values(azurerm_role_assignment.monitoring_publisher) : endswith(r.role_definition_id, "/3913510d-42f4-4e42-8a64-420c390055eb")])
     error_message = "Map grants should use Monitoring Metrics Publisher like list grants."
+  }
+
+  assert {
+    condition     = alltrue([for r in values(azurerm_role_assignment.monitoring_publisher) : startswith(r.role_definition_id, "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/")])
+    error_message = "Publisher grants should name their role under the subscription of the resource group, the form Azure stores."
   }
 
   assert {

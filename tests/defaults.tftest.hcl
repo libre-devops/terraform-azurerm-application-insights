@@ -46,6 +46,13 @@ run "rbac_defaults" {
     error_message = "The publisher grant should use the Monitoring Metrics Publisher role."
   }
 
+  # Azure stores the id with the subscription in front. Any other form shows as a replacement on
+  # every later plan.
+  assert {
+    condition     = startswith(azurerm_role_assignment.monitoring_publisher["appi-app|p0"].role_definition_id, "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/")
+    error_message = "The publisher grant should name its role under the subscription of the resource group, the form Azure stores."
+  }
+
   assert {
     condition     = azurerm_application_insights.this["appi-app"].retention_in_days == 90
     error_message = "Retention should default to 90 days."
